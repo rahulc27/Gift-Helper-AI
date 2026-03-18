@@ -1,0 +1,19 @@
+packages:
+  "framer-motion": "For page transitions, smooth multi-step forms, and delightful micro-interactions"
+  "date-fns": "For elegant calendar date formatting and relative time calculations"
+  "uuid": "For generating consistent user session IDs across the app"
+  "@types/uuid": "TypeScript definitions for uuid"
+  "clsx": "For conditional class merging"
+  "tailwind-merge": "For merging tailwind classes safely"
+
+images:
+  - path: "artifacts/gift-logic/public/images/hero-bg.png"
+    description: "Soft romantic abstract background, airy, warm blush pink and creamy beige gradients, ethereal light leaks, very minimal and elegant"
+    aspect_ratio: "16:9"
+  - path: "artifacts/gift-logic/public/images/gift-box.png"
+    description: "A beautifully wrapped gift box in soft pastel pink with a silk ribbon, isolated on transparent background, 3d minimal premium style"
+    aspect_ratio: "1:1"
+
+notes:
+  - Assuming the API expects the `sessionId` string for correlation across endpoints.
+  - The generated API hooks use a specific wrapper format for mutations, e.g. `mutate({ data: { ... } })`.

@@ -1,15 +1,24 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Gift Logic API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: gifts
+    description: Gift recommendation operations
+  - name: calendar
+    description: Gifting calendar operations
+  - name: cards
+    description: AI card generation
+  - name: surprise
+    description: Surprise-safe preference links
+  - name: openai
+    description: OpenAI operations
 paths:
   /healthz:
     get:
@@ -24,6 +33,180 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /gifts/recommend:
+    post:
+      operationId: getGiftRecommendations
+      tags: [gifts]
+      summary: Get AI gift recommendations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GiftQuery"
+      responses:
+        "200":
+          description: Gift recommendations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GiftRecommendationsResponse"
+
+  /cards/generate:
+    post:
+      operationId: generateCard
+      tags: [cards]
+      summary: Generate an AI digital card image
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CardGenerateRequest"
+      responses:
+        "200":
+          description: Generated card image
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CardGenerateResponse"
+
+  /calendar/events:
+    get:
+      operationId: getCalendarEvents
+      tags: [calendar]
+      summary: Get all calendar events for a session
+      parameters:
+        - in: query
+          name: sessionId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of calendar events
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalendarEventsResponse"
+    post:
+      operationId: createCalendarEvent
+      tags: [calendar]
+      summary: Create a gifting calendar event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCalendarEventRequest"
+      responses:
+        "201":
+          description: Created event
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalendarEvent"
+
+  /calendar/events/{id}:
+    delete:
+      operationId: deleteCalendarEvent
+      tags: [calendar]
+      summary: Delete a calendar event
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /surprise/links:
+    post:
+      operationId: createSurpriseLink
+      tags: [surprise]
+      summary: Create an anonymous surprise-safe preference link
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSurpriseLinkRequest"
+      responses:
+        "201":
+          description: Created link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SurpriseLinkResponse"
+
+  /surprise/links/{token}:
+    get:
+      operationId: getSurpriseLink
+      tags: [surprise]
+      summary: Get a surprise preference link by token
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Surprise link data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SurpriseLinkData"
+    post:
+      operationId: submitSurprisePreferences
+      tags: [surprise]
+      summary: Submit preferences via surprise link
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SurprisePreferencesRequest"
+      responses:
+        "200":
+          description: Preferences submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /openai/generate-image:
+    post:
+      operationId: generateImage
+      tags: [openai]
+      summary: Generate an image using OpenAI
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateImageRequest"
+      responses:
+        "200":
+          description: Generated image
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerateImageResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +217,237 @@ components:
       required:
         - status
 
+    GiftQuery:
+      type: object
+      properties:
+        recipient:
+          type: string
+          description: Who the gift is for (e.g., "mom", "best friend", "coworker")
+        vibe:
+          type: string
+          description: The occasion or vibe (e.g., "birthday", "cozy", "adventurous")
+        budget:
+          type: string
+          description: Budget range (e.g., "under $25", "$25-$75", "$75-$150", "$150+")
+        sessionId:
+          type: string
+      required:
+        - recipient
+        - vibe
+        - budget
+
+    GiftSuggestion:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        priceRange:
+          type: string
+        category:
+          type: string
+        etsySearchUrl:
+          type: string
+        emoji:
+          type: string
+        whyItFits:
+          type: string
+      required:
+        - id
+        - title
+        - description
+        - priceRange
+        - category
+        - etsySearchUrl
+        - emoji
+        - whyItFits
+
+    GiftRecommendationsResponse:
+      type: object
+      properties:
+        suggestions:
+          type: array
+          items:
+            $ref: "#/components/schemas/GiftSuggestion"
+        persona:
+          type: string
+          description: Identified recipient persona
+      required:
+        - suggestions
+        - persona
+
+    CardGenerateRequest:
+      type: object
+      properties:
+        occasion:
+          type: string
+        recipientName:
+          type: string
+        message:
+          type: string
+        style:
+          type: string
+      required:
+        - occasion
+        - recipientName
+        - message
+
+    CardGenerateResponse:
+      type: object
+      properties:
+        imageUrl:
+          type: string
+          description: Base64-encoded image or data URL
+        message:
+          type: string
+      required:
+        - imageUrl
+        - message
+
+    CalendarEvent:
+      type: object
+      properties:
+        id:
+          type: string
+        sessionId:
+          type: string
+        recipientName:
+          type: string
+        occasion:
+          type: string
+        eventDate:
+          type: string
+          format: date
+        reminderDate:
+          type: string
+          format: date
+        notes:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - sessionId
+        - recipientName
+        - occasion
+        - eventDate
+        - reminderDate
+        - createdAt
+
+    CalendarEventsResponse:
+      type: object
+      properties:
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/CalendarEvent"
+      required:
+        - events
+
+    CreateCalendarEventRequest:
+      type: object
+      properties:
+        sessionId:
+          type: string
+        recipientName:
+          type: string
+        occasion:
+          type: string
+        eventDate:
+          type: string
+          format: date
+        notes:
+          type: string
+      required:
+        - sessionId
+        - recipientName
+        - occasion
+        - eventDate
+
+    CreateSurpriseLinkRequest:
+      type: object
+      properties:
+        creatorName:
+          type: string
+        recipientName:
+          type: string
+        sessionId:
+          type: string
+      required:
+        - recipientName
+
+    SurpriseLinkResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        url:
+          type: string
+        expiresAt:
+          type: string
+      required:
+        - token
+        - url
+
+    SurpriseLinkData:
+      type: object
+      properties:
+        token:
+          type: string
+        creatorName:
+          type: string
+        recipientName:
+          type: string
+        isCompleted:
+          type: boolean
+        questions:
+          type: array
+          items:
+            type: string
+      required:
+        - token
+        - recipientName
+        - isCompleted
+        - questions
+
+    SurprisePreferencesRequest:
+      type: object
+      properties:
+        answers:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+        - answers
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required:
+        - success
+
+    GenerateImageRequest:
+      type: object
+      properties:
+        prompt:
+          type: string
+        size:
+          type: string
+          enum: ["1024x1024", "512x512", "256x256"]
+      required:
+        - prompt
+
+    GenerateImageResponse:
+      type: object
+      properties:
+        b64_json:
+          type: string
+      required:
+        - b64_json
