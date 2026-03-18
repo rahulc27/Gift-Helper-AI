@@ -19,13 +19,14 @@ tags:
     description: Surprise-safe preference links
   - name: openai
     description: OpenAI operations
+  - name: Auth
+    description: Browser and mobile authentication endpoints.
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -33,6 +34,75 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/user:
+    get:
+      tags: [Auth]
+      operationId: getCurrentAuthUser
+      summary: Get the currently authenticated user
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+      responses:
+        '200':
+          description: Auth status resolved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUserEnvelope'
+
+  /login:
+    get:
+      tags: [Auth]
+      operationId: beginBrowserLogin
+      summary: Start the browser OIDC login flow
+      parameters:
+        - name: returnTo
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '302':
+          description: Redirect to the OIDC authorization endpoint.
+
+  /callback:
+    get:
+      tags: [Auth]
+      operationId: handleBrowserLoginCallback
+      summary: Complete the browser OIDC login flow
+      parameters:
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: iss
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uri
+      responses:
+        '302':
+          description: Redirect to the returnTo path on success.
+
+  /logout:
+    get:
+      tags: [Auth]
+      operationId: logoutBrowserSession
+      summary: Clear the session and begin OIDC logout
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+      responses:
+        '302':
+          description: Redirect to the OIDC provider logout URL.
 
   /gifts/recommend:
     post:
@@ -76,7 +146,7 @@ paths:
     get:
       operationId: getCalendarEvents
       tags: [calendar]
-      summary: Get all calendar events for a session
+      summary: Get all calendar events for a user
       parameters:
         - in: query
           name: sessionId
@@ -128,6 +198,23 @@ paths:
                 $ref: "#/components/schemas/SuccessResponse"
 
   /surprise/links:
+    get:
+      operationId: getMySurpriseLinks
+      tags: [surprise]
+      summary: Get all surprise links created by the current user
+      parameters:
+        - in: query
+          name: sessionId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of surprise links
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SurpriseLinksListResponse"
     post:
       operationId: createSurpriseLink
       tags: [surprise]
@@ -188,6 +275,31 @@ paths:
               schema:
                 $ref: "#/components/schemas/SuccessResponse"
 
+  /surprise/links/{token}/recommend:
+    post:
+      operationId: recommendFromSurpriseLink
+      tags: [surprise]
+      summary: Generate gift recommendations from surprise link answers
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecommendFromSurpriseLinkRequest"
+      responses:
+        "200":
+          description: Gift recommendations based on surprise answers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GiftRecommendationsResponse"
+
   /openai/generate-image:
     post:
       operationId: generateImage
@@ -208,6 +320,22 @@ paths:
                 $ref: "#/components/schemas/GenerateImageResponse"
 
 components:
+  parameters:
+    AuthorizationSessionHeader:
+      name: Authorization
+      in: header
+      required: false
+      description: Opaque session token — `Bearer <sid>`.
+      schema:
+        type: string
+    SessionCookie:
+      name: sid
+      in: cookie
+      required: false
+      description: Browser session cookie.
+      schema:
+        type: string
+
   schemas:
     HealthStatus:
       type: object
@@ -217,18 +345,83 @@ components:
       required:
         - status
 
+    AuthUser:
+      type: object
+      required: [id, email, firstName, lastName, profileImageUrl]
+      properties:
+        id:
+          type: string
+        email:
+          type: [string, 'null']
+          format: email
+        firstName:
+          type: [string, 'null']
+        lastName:
+          type: [string, 'null']
+        profileImageUrl:
+          type: [string, 'null']
+
+    AuthUserEnvelope:
+      type: object
+      required: [user]
+      properties:
+        user:
+          oneOf:
+            - $ref: '#/components/schemas/AuthUser'
+            - type: 'null'
+
+    MobileTokenExchangeRequest:
+      type: object
+      required: [code, code_verifier, redirect_uri, state]
+      properties:
+        code:
+          type: string
+          minLength: 1
+        code_verifier:
+          type: string
+          minLength: 1
+        redirect_uri:
+          type: string
+          minLength: 1
+          format: uri
+        state:
+          type: string
+          minLength: 1
+        nonce:
+          type: string
+          minLength: 1
+
+    MobileTokenExchangeSuccess:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+
+    LogoutSuccess:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+          const: true
+
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
     GiftQuery:
       type: object
       properties:
         recipient:
           type: string
-          description: Who the gift is for (e.g., "mom", "best friend", "coworker")
         vibe:
           type: string
-          description: The occasion or vibe (e.g., "birthday", "cozy", "adventurous")
         budget:
           type: string
-          description: Budget range (e.g., "under $25", "$25-$75", "$75-$150", "$150+")
         sessionId:
           type: string
       required:
@@ -274,7 +467,6 @@ components:
             $ref: "#/components/schemas/GiftSuggestion"
         persona:
           type: string
-          description: Identified recipient persona
       required:
         - suggestions
         - persona
@@ -300,7 +492,6 @@ components:
       properties:
         imageUrl:
           type: string
-          description: Base64-encoded image or data URL
         message:
           type: string
       required:
@@ -392,6 +583,40 @@ components:
         - token
         - url
 
+    SurpriseLinkSummary:
+      type: object
+      properties:
+        token:
+          type: string
+        recipientName:
+          type: string
+        isCompleted:
+          type: boolean
+        createdAt:
+          type: string
+        url:
+          type: string
+        answers:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+        - token
+        - recipientName
+        - isCompleted
+        - createdAt
+        - url
+
+    SurpriseLinksListResponse:
+      type: object
+      properties:
+        links:
+          type: array
+          items:
+            $ref: "#/components/schemas/SurpriseLinkSummary"
+      required:
+        - links
+
     SurpriseLinkData:
       type: object
       properties:
@@ -422,6 +647,14 @@ components:
             type: string
       required:
         - answers
+
+    RecommendFromSurpriseLinkRequest:
+      type: object
+      properties:
+        budget:
+          type: string
+      required:
+        - budget
 
     SuccessResponse:
       type: object

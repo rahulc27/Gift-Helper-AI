@@ -1,79 +1,96 @@
-# Workspace
+# Gift Logic
 
-## Overview
+An AI-powered gifting web app that helps users find thoughtful, personalized gifts. Built with React+Vite frontend, Express API, PostgreSQL+Drizzle ORM, and Replit AI Integrations (OpenAI — no user API key needed).
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies. This project is **Gift Logic** — an AI-powered gifting web app.
+## Architecture
 
-## Stack
+### Monorepo Structure (pnpm workspaces)
 
-- **Monorepo tool**: pnpm workspaces
-- **Node.js version**: 24
-- **Package manager**: pnpm
-- **TypeScript version**: 5.9
-- **API framework**: Express 5
-- **Database**: PostgreSQL + Drizzle ORM
-- **Validation**: Zod (`zod/v4`), `drizzle-zod`
-- **API codegen**: Orval (from OpenAPI spec)
-- **Build**: esbuild (CJS bundle)
-- **Frontend**: React + Vite (react-vite artifact)
-- **AI**: Replit AI Integrations for OpenAI (no API key needed)
-- **UI**: Tailwind CSS + Shadcn UI, soft pink/beige/white palette
-
-## Gift Logic Features
-
-1. **3-Step Onboarding**: Who → Vibe/Occasion → Budget → AI Recommendations
-2. **AI Gift Recommendations**: GPT-5.2 maps inputs to 200+ personas, returns 3-5 Etsy-linked gifts
-3. **Surprise-Safe Links**: Anonymous preference link sent to recipient; stores answers in DB
-4. **AI Card Generator**: gpt-image-1 generates custom digital card images
-5. **Gifting Calendar**: Save upcoming events, auto-computes 14-day reminder dates
-6. **Affiliate Bridge**: All gift suggestions link to Etsy search results
-
-## Structure
-
-```text
-artifacts-monorepo/
-├── artifacts/
-│   ├── api-server/         # Express API server (gifts, cards, calendar, surprise, openai-image)
-│   └── gift-logic/         # React + Vite frontend (previewPath: /)
-├── lib/
-│   ├── api-spec/           # OpenAPI spec + Orval codegen config
-│   ├── api-client-react/   # Generated React Query hooks
-│   ├── api-zod/            # Generated Zod schemas from OpenAPI
-│   ├── db/                 # Drizzle ORM schema + DB connection
-│   │   └── src/schema/
-│   │       ├── calendar_events.ts   # Gifting calendar table
-│   │       └── surprise_links.ts    # Surprise preference links table
-│   ├── integrations-openai-ai-server/  # OpenAI server-side client
-│   └── integrations-openai-ai-react/   # OpenAI React hooks
-├── scripts/
-├── pnpm-workspace.yaml
-├── tsconfig.base.json
-├── tsconfig.json
-└── package.json
+```
+artifacts/
+  gift-logic/       # React+Vite frontend (preview: /)
+  api-server/       # Express API server (port 8080)
+lib/
+  api-spec/         # OpenAPI spec + orval codegen config
+  api-client-react/ # Generated React Query hooks (from OpenAPI)
+  api-zod/          # Generated Zod schemas (from OpenAPI)
+  db/               # Drizzle ORM + PostgreSQL schema
+  replit-auth-web/  # Auth hooks (AuthProvider, useAuth)
+  integrations-openai-ai-server/  # OpenAI server integration
+  integrations-openai-ai-react/   # OpenAI React integration
 ```
 
-## API Routes
+### Frontend Pages
 
+- `/` — Home with 3-step gift finder (recipient → vibe → budget → AI recommendations with Etsy links)
+- `/calendar` — Gifting calendar with event tracking (requires sign-in)
+- `/card-generator` — AI digital card generator using gpt-image-1
+- `/surprise` — Surprise-Safe anonymous preference links (requires sign-in)
+- `/surprise/:token` — Fill-in page for recipients (public)
+
+### API Routes
+
+- `GET /api/healthz` — Health check
+- `GET /api/auth/user` — Current user info
+- `GET /api/login` — OIDC login redirect
+- `GET /api/callback` — OIDC callback
+- `GET /api/logout` — OIDC logout
 - `POST /api/gifts/recommend` — AI gift recommendations
-- `POST /api/cards/generate` — AI digital card image generation
-- `GET /api/calendar/events?sessionId=X` — List calendar events
+- `POST /api/cards/generate` — AI card image generation (gpt-image-1)
+- `GET /api/calendar/events` — Get calendar events
 - `POST /api/calendar/events` — Create calendar event
 - `DELETE /api/calendar/events/:id` — Delete calendar event
-- `POST /api/surprise/links` — Create surprise preference link
-- `GET /api/surprise/links/:token` — Get surprise link data
-- `POST /api/surprise/links/:token` — Submit surprise preferences
-- `POST /api/openai/generate-image` — Raw image generation
+- `GET /api/surprise/links` — Get user's surprise links
+- `POST /api/surprise/links` — Create surprise link
+- `GET /api/surprise/links/:token` — Get link by token
+- `POST /api/surprise/links/:token` — Submit preferences
+- `POST /api/surprise/links/:token/recommend` — AI recommendations from answers
 
-## Environment Variables
+### Database Schema (PostgreSQL + Drizzle)
 
-- `DATABASE_URL` — PostgreSQL connection string (auto-provisioned)
-- `AI_INTEGRATIONS_OPENAI_BASE_URL` — Replit OpenAI proxy URL (auto-set)
-- `AI_INTEGRATIONS_OPENAI_API_KEY` — Replit OpenAI key (auto-set)
+- `calendar_events` — User gifting calendar events
+- `surprise_links` — Anonymous preference collection links (token, answers jsonb)
+- `users` — Auth user records
+- `sessions` — Auth session storage
 
-## TypeScript & Composite Projects
+## AI Models
 
-Every package extends `tsconfig.base.json` which sets `composite: true`. The root `tsconfig.json` lists all packages as project references.
+- **Gift recommendations**: `gpt-5.2` (chat completions, JSON mode) — maps to 200+ persona types
+- **Card generation**: `gpt-image-1` (image generation) — returns base64 PNG URL
+- All via Replit AI Integrations (no API key from user)
 
-- **Always typecheck from the root** — run `pnpm run typecheck`
-- Run codegen: `pnpm --filter @workspace/api-spec run codegen`
-- Push DB schema: `pnpm --filter @workspace/db run push`
+## Auth
+
+- Replit OIDC (openid-client) with PKCE
+- Sessions stored in PostgreSQL via `sessions` table
+- `AuthProvider` context wraps the whole app
+- `useAuth()` hook provides `{ user, isAuthenticated, isLoading, login, logout }`
+- `AuthGate` component gates Calendar and SurpriseLink pages
+- Login/logout in Navbar — shows user avatar + name when signed in
+- Do NOT use "Replit" or "Replit Auth" in user-facing UI text
+
+## Design
+
+- Soft pink/beige/white palette with `hsl(350, 65%, 70%)` primary
+- Mobile-first responsive layout
+- Framer Motion animations throughout
+- Floating glassmorphism navbar with rounded pill nav items
+
+## Development
+
+```bash
+pnpm install              # Install all packages
+pnpm --filter @workspace/db run push  # Push DB schema changes
+pnpm --filter @workspace/api-spec run codegen  # Regenerate API client
+```
+
+After updating OpenAPI spec, always run codegen to regenerate the client hooks and Zod schemas.
+
+## Key Libraries
+
+- `wouter` for client-side routing
+- `@tanstack/react-query` for data fetching
+- `framer-motion` for animations
+- `drizzle-orm` + `pg` for database
+- `openid-client` for OIDC auth
+- `orval` for OpenAPI codegen

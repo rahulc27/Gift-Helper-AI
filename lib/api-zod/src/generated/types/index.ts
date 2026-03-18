@@ -6,22 +6,36 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./authorizationSessionHeaderParameter";
+export * from "./authUser";
+export * from "./authUserEnvelope";
+export * from "./beginBrowserLoginParams";
 export * from "./calendarEvent";
 export * from "./calendarEventsResponse";
 export * from "./cardGenerateRequest";
 export * from "./cardGenerateResponse";
 export * from "./createCalendarEventRequest";
 export * from "./createSurpriseLinkRequest";
+export * from "./errorEnvelope";
 export * from "./generateImageRequest";
 export * from "./generateImageRequestSize";
 export * from "./generateImageResponse";
 export * from "./getCalendarEventsParams";
+export * from "./getMySurpriseLinksParams";
 export * from "./giftQuery";
 export * from "./giftRecommendationsResponse";
 export * from "./giftSuggestion";
+export * from "./handleBrowserLoginCallbackParams";
 export * from "./healthStatus";
+export * from "./logoutSuccess";
+export * from "./mobileTokenExchangeRequest";
+export * from "./mobileTokenExchangeSuccess";
+export * from "./recommendFromSurpriseLinkRequest";
 export * from "./successResponse";
 export * from "./surpriseLinkData";
 export * from "./surpriseLinkResponse";
+export * from "./surpriseLinksListResponse";
+export * from "./surpriseLinkSummary";
+export * from "./surpriseLinkSummaryAnswers";
 export * from "./surprisePreferencesRequest";
 export * from "./surprisePreferencesRequestAnswers";

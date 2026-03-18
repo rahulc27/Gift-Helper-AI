@@ -8,7 +8,6 @@
 import * as zod from "zod";
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({
@@ -16,24 +15,61 @@ export const HealthCheckResponse = zod.object({
 });
 
 /**
+ * @summary Get the currently authenticated user
+ */
+export const GetCurrentAuthUserHeader = zod.object({
+  Authorization: zod
+    .string()
+    .optional()
+    .describe("Opaque session token — `Bearer <sid>`."),
+});
+
+export const GetCurrentAuthUserResponse = zod.object({
+  user: zod.union([
+    zod.object({
+      id: zod.string(),
+      email: zod.string().email().nullable(),
+      firstName: zod.string().nullable(),
+      lastName: zod.string().nullable(),
+      profileImageUrl: zod.string().nullable(),
+    }),
+    zod.null(),
+  ]),
+});
+
+/**
+ * @summary Start the browser OIDC login flow
+ */
+export const BeginBrowserLoginQueryParams = zod.object({
+  returnTo: zod.coerce.string().optional(),
+});
+
+/**
+ * @summary Complete the browser OIDC login flow
+ */
+export const HandleBrowserLoginCallbackQueryParams = zod.object({
+  code: zod.coerce.string().optional(),
+  state: zod.coerce.string().optional(),
+  iss: zod.coerce.string().url().optional(),
+});
+
+/**
+ * @summary Clear the session and begin OIDC logout
+ */
+export const LogoutBrowserSessionHeader = zod.object({
+  Authorization: zod
+    .string()
+    .optional()
+    .describe("Opaque session token — `Bearer <sid>`."),
+});
+
+/**
  * @summary Get AI gift recommendations
  */
 export const GetGiftRecommendationsBody = zod.object({
-  recipient: zod
-    .string()
-    .describe(
-      'Who the gift is for (e.g., \"mom\", \"best friend\", \"coworker\")',
-    ),
-  vibe: zod
-    .string()
-    .describe(
-      'The occasion or vibe (e.g., \"birthday\", \"cozy\", \"adventurous\")',
-    ),
-  budget: zod
-    .string()
-    .describe(
-      'Budget range (e.g., \"under $25\", \"$25-$75\", \"$75-$150\", \"$150+\")',
-    ),
+  recipient: zod.string(),
+  vibe: zod.string(),
+  budget: zod.string(),
   sessionId: zod.string().optional(),
 });
 
@@ -50,7 +86,7 @@ export const GetGiftRecommendationsResponse = zod.object({
       whyItFits: zod.string(),
     }),
   ),
-  persona: zod.string().describe("Identified recipient persona"),
+  persona: zod.string(),
 });
 
 /**
@@ -64,12 +100,12 @@ export const GenerateCardBody = zod.object({
 });
 
 export const GenerateCardResponse = zod.object({
-  imageUrl: zod.string().describe("Base64-encoded image or data URL"),
+  imageUrl: zod.string(),
   message: zod.string(),
 });
 
 /**
- * @summary Get all calendar events for a session
+ * @summary Get all calendar events for a user
  */
 export const GetCalendarEventsQueryParams = zod.object({
   sessionId: zod.coerce.string(),
@@ -114,6 +150,26 @@ export const DeleteCalendarEventResponse = zod.object({
 });
 
 /**
+ * @summary Get all surprise links created by the current user
+ */
+export const GetMySurpriseLinksQueryParams = zod.object({
+  sessionId: zod.coerce.string(),
+});
+
+export const GetMySurpriseLinksResponse = zod.object({
+  links: zod.array(
+    zod.object({
+      token: zod.string(),
+      recipientName: zod.string(),
+      isCompleted: zod.boolean(),
+      createdAt: zod.string(),
+      url: zod.string(),
+      answers: zod.record(zod.string(), zod.string()).optional(),
+    }),
+  ),
+});
+
+/**
  * @summary Create an anonymous surprise-safe preference link
  */
 export const CreateSurpriseLinkBody = zod.object({
@@ -151,6 +207,33 @@ export const SubmitSurprisePreferencesBody = zod.object({
 export const SubmitSurprisePreferencesResponse = zod.object({
   success: zod.boolean(),
   message: zod.string().optional(),
+});
+
+/**
+ * @summary Generate gift recommendations from surprise link answers
+ */
+export const RecommendFromSurpriseLinkParams = zod.object({
+  token: zod.coerce.string(),
+});
+
+export const RecommendFromSurpriseLinkBody = zod.object({
+  budget: zod.string(),
+});
+
+export const RecommendFromSurpriseLinkResponse = zod.object({
+  suggestions: zod.array(
+    zod.object({
+      id: zod.string(),
+      title: zod.string(),
+      description: zod.string(),
+      priceRange: zod.string(),
+      category: zod.string(),
+      etsySearchUrl: zod.string(),
+      emoji: zod.string(),
+      whyItFits: zod.string(),
+    }),
+  ),
+  persona: zod.string(),
 });
 
 /**

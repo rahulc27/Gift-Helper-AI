@@ -7,7 +7,6 @@
  */
 
 export interface CardGenerateResponse {
-  /** Base64-encoded image or data URL */
   imageUrl: string;
   message: string;
 }

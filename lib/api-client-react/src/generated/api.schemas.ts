@@ -9,12 +9,51 @@ export interface HealthStatus {
   status: string;
 }
 
+export interface AuthUser {
+  id: string;
+  /** @nullable */
+  email: string | null;
+  /** @nullable */
+  firstName: string | null;
+  /** @nullable */
+  lastName: string | null;
+  /** @nullable */
+  profileImageUrl: string | null;
+}
+
+export interface AuthUserEnvelope {
+  user: AuthUser | null;
+}
+
+export interface MobileTokenExchangeRequest {
+  /** @minLength 1 */
+  code: string;
+  /** @minLength 1 */
+  code_verifier: string;
+  /** @minLength 1 */
+  redirect_uri: string;
+  /** @minLength 1 */
+  state: string;
+  /** @minLength 1 */
+  nonce?: string;
+}
+
+export interface MobileTokenExchangeSuccess {
+  token: string;
+}
+
+export const LogoutSuccessValue = {
+  success: true,
+} as const;
+export type LogoutSuccess = typeof LogoutSuccessValue;
+
+export interface ErrorEnvelope {
+  error: string;
+}
+
 export interface GiftQuery {
-  /** Who the gift is for (e.g., "mom", "best friend", "coworker") */
   recipient: string;
-  /** The occasion or vibe (e.g., "birthday", "cozy", "adventurous") */
   vibe: string;
-  /** Budget range (e.g., "under $25", "$25-$75", "$75-$150", "$150+") */
   budget: string;
   sessionId?: string;
 }
@@ -32,7 +71,6 @@ export interface GiftSuggestion {
 
 export interface GiftRecommendationsResponse {
   suggestions: GiftSuggestion[];
-  /** Identified recipient persona */
   persona: string;
 }
 
@@ -44,7 +82,6 @@ export interface CardGenerateRequest {
 }
 
 export interface CardGenerateResponse {
-  /** Base64-encoded image or data URL */
   imageUrl: string;
   message: string;
 }
@@ -84,6 +121,21 @@ export interface SurpriseLinkResponse {
   expiresAt?: string;
 }
 
+export type SurpriseLinkSummaryAnswers = { [key: string]: string };
+
+export interface SurpriseLinkSummary {
+  token: string;
+  recipientName: string;
+  isCompleted: boolean;
+  createdAt: string;
+  url: string;
+  answers?: SurpriseLinkSummaryAnswers;
+}
+
+export interface SurpriseLinksListResponse {
+  links: SurpriseLinkSummary[];
+}
+
 export interface SurpriseLinkData {
   token: string;
   creatorName?: string;
@@ -96,6 +148,10 @@ export type SurprisePreferencesRequestAnswers = { [key: string]: string };
 
 export interface SurprisePreferencesRequest {
   answers: SurprisePreferencesRequestAnswers;
+}
+
+export interface RecommendFromSurpriseLinkRequest {
+  budget: string;
 }
 
 export interface SuccessResponse {
@@ -121,6 +177,25 @@ export interface GenerateImageResponse {
   b64_json: string;
 }
 
+/**
+ * Opaque session token — `Bearer <sid>`.
+ */
+export type AuthorizationSessionHeaderParameter = string;
+
+export type BeginBrowserLoginParams = {
+  returnTo?: string;
+};
+
+export type HandleBrowserLoginCallbackParams = {
+  code?: string;
+  state?: string;
+  iss?: string;
+};
+
 export type GetCalendarEventsParams = {
+  sessionId: string;
+};
+
+export type GetMySurpriseLinksParams = {
   sessionId: string;
 };

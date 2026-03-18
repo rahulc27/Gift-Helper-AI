@@ -7,11 +7,8 @@
  */
 
 export interface GiftQuery {
-  /** Who the gift is for (e.g., "mom", "best friend", "coworker") */
   recipient: string;
-  /** The occasion or vibe (e.g., "birthday", "cozy", "adventurous") */
   vibe: string;
-  /** Budget range (e.g., "under $25", "$25-$75", "$75-$150", "$150+") */
   budget: string;
   sessionId?: string;
 }

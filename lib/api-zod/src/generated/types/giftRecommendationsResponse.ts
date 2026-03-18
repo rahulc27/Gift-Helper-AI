@@ -9,6 +9,5 @@ import type { GiftSuggestion } from "./giftSuggestion";
 
 export interface GiftRecommendationsResponse {
   suggestions: GiftSuggestion[];
-  /** Identified recipient persona */
   persona: string;
 }

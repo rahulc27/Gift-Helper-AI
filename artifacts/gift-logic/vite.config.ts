@@ -26,6 +26,8 @@ if (!basePath) {
   );
 }
 
+const workspaceRoot = path.resolve(import.meta.dirname, "..", "..");
+
 export default defineConfig({
   base: basePath,
   plugins: [
@@ -50,6 +52,8 @@ export default defineConfig({
     alias: {
       "@": path.resolve(import.meta.dirname, "src"),
       "@assets": path.resolve(import.meta.dirname, "..", "..", "attached_assets"),
+      "@workspace/replit-auth-web": path.resolve(workspaceRoot, "lib", "replit-auth-web", "src", "index.ts"),
+      "@workspace/api-client-react": path.resolve(workspaceRoot, "lib", "api-client-react", "src", "index.ts"),
     },
     dedupe: ["react", "react-dom"],
   },
@@ -63,8 +67,8 @@ export default defineConfig({
     host: "0.0.0.0",
     allowedHosts: true,
     fs: {
-      strict: true,
-      deny: ["**/.*"],
+      strict: false,
+      allow: [workspaceRoot],
     },
   },
   preview: {
