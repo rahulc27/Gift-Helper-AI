@@ -1,7 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { Gift, CalendarHeart, Image as ImageIcon, Sparkles, LogIn, LogOut, User } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useAuth } from "@workspace/replit-auth-web";
+import { useAuth } from "@workspace/auth-web";
 
 export function Navbar() {
   const [location] = useLocation();
@@ -11,7 +11,7 @@ export function Navbar() {
     { href: "/", label: "Find a Gift", icon: Gift },
     { href: "/calendar", label: "Calendar", icon: CalendarHeart },
     { href: "/card-generator", label: "Cards", icon: ImageIcon },
-    { href: "/surprise", label: "Surprise", icon: Sparkles },
+    { href: "/surprise", label: "Gift Brief", icon: Sparkles },
   ];
 
   return (

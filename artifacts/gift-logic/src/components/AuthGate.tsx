@@ -1,4 +1,4 @@
-import { useAuth } from "@workspace/replit-auth-web";
+import { useAuth } from "@workspace/auth-web";
 import { motion } from "framer-motion";
 import { Lock, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";

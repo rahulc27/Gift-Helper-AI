@@ -2,7 +2,6 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
-import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 
 const rawPort = process.env.PORT;
 
@@ -27,32 +26,19 @@ if (!basePath) {
 }
 
 const workspaceRoot = path.resolve(import.meta.dirname, "..", "..");
+const apiTarget = process.env.API_TARGET ?? "http://localhost:8080";
 
 export default defineConfig({
   base: basePath,
   plugins: [
     react(),
     tailwindcss(),
-    runtimeErrorOverlay(),
-    ...(process.env.NODE_ENV !== "production" &&
-    process.env.REPL_ID !== undefined
-      ? [
-          await import("@replit/vite-plugin-cartographer").then((m) =>
-            m.cartographer({
-              root: path.resolve(import.meta.dirname, ".."),
-            }),
-          ),
-          await import("@replit/vite-plugin-dev-banner").then((m) =>
-            m.devBanner(),
-          ),
-        ]
-      : []),
   ],
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "src"),
       "@assets": path.resolve(import.meta.dirname, "..", "..", "attached_assets"),
-      "@workspace/replit-auth-web": path.resolve(workspaceRoot, "lib", "replit-auth-web", "src", "index.ts"),
+      "@workspace/auth-web": path.resolve(workspaceRoot, "lib", "replit-auth-web", "src", "index.ts"),
       "@workspace/api-client-react": path.resolve(workspaceRoot, "lib", "api-client-react", "src", "index.ts"),
     },
     dedupe: ["react", "react-dom"],
@@ -66,6 +52,12 @@ export default defineConfig({
     port,
     host: "0.0.0.0",
     allowedHosts: true,
+    proxy: {
+      "/api": {
+        target: apiTarget,
+        changeOrigin: true,
+      },
+    },
     fs: {
       strict: false,
       allow: [workspaceRoot],

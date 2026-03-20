@@ -1,4 +1,4 @@
-import { Router, type IRouter } from "express";
+import { Router, type IRouter, type Request } from "express";
 import { db } from "@workspace/db";
 import { surpriseLinksTable } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
@@ -11,8 +11,9 @@ import {
   RecommendFromSurpriseLinkParams,
   GetMySurpriseLinksQueryParams,
 } from "@workspace/api-zod";
-import { openai } from "@workspace/integrations-openai-ai-server";
+import { buildAmazonSearchUrl } from "../lib/affiliateLinks";
 import crypto from "crypto";
+import { sendQuestionnaireEmail } from "../lib/email";
 
 const router: IRouter = Router();
 
@@ -23,6 +24,157 @@ const PREFERENCE_QUESTIONS = [
   "What's your preferred style: practical, sentimental, luxurious, or quirky?",
   "Is there anything you definitely don't want or need?",
 ];
+
+function buildPriceRange(budget: string): string {
+  switch (budget) {
+    case "under-25":
+      return "Under $25";
+    case "25-50":
+      return "$25 - $50";
+    case "50-100":
+      return "$50 - $100";
+    case "100-plus":
+      return "$100+";
+    default:
+      return "Flexible budget";
+  }
+}
+
+function inferPersonaFromAnswers(answers: Record<string, string>): string {
+  const combined = Object.values(answers).join(" ").toLowerCase();
+  if (/garden|plant|outdoor|nature/.test(combined)) return "nature-loving recipient";
+  if (/book|read|journal|write/.test(combined)) return "curious creative";
+  if (/coffee|tea|cozy|home/.test(combined)) return "cozy homebody";
+  if (/travel|trip|adventure|camp|hike/.test(combined)) return "adventurous explorer";
+  if (/tech|gadget|gaming|computer/.test(combined)) return "tech enthusiast";
+  if (/art|craft|paint|design/.test(combined)) return "artful maker";
+  return "thoughtful recipient";
+}
+
+function buildQuestionnaireRecommendations(
+  recipientName: string,
+  budget: string,
+  answers: Record<string, string>,
+) {
+  const combined = Object.values(answers).join(" ").toLowerCase();
+  const priceRange = buildPriceRange(budget);
+
+  const suggestions = [
+    {
+      id: "brief-1",
+      title: /garden|plant|outdoor|nature/.test(combined)
+        ? "Personalized Garden Tool Set"
+        : /book|read|journal|write/.test(combined)
+          ? "Leather Reading Journal"
+          : /tech|gadget|gaming|computer/.test(combined)
+            ? "Desk Tech Organizer"
+            : "Personalized Everyday Keepsake",
+      description:
+        "A practical but thoughtful gift shaped around the interests shared in the questionnaire.",
+      priceRange,
+      category: "Personalized",
+      amazonSearchUrl: buildAmazonSearchUrl(
+        /garden|plant|outdoor|nature/.test(combined)
+          ? "personalized garden tool set"
+          : /book|read|journal|write/.test(combined)
+            ? "leather reading journal gift"
+            : /tech|gadget|gaming|computer/.test(combined)
+              ? "desk tech organizer gift"
+              : `personalized gift for ${recipientName}`,
+      ),
+      etsySearchUrl: "",
+      emoji: "🎁",
+      whyItFits:
+        "It reflects the strongest preference themes they shared and still feels personal.",
+    },
+    {
+      id: "brief-2",
+      title: /coffee|tea|cozy|home/.test(combined)
+        ? "Artisan Mug and Comfort Set"
+        : /travel|trip|adventure|camp|hike/.test(combined)
+          ? "Adventure Journal Kit"
+          : /art|craft|paint|design/.test(combined)
+            ? "Creative Workshop Kit"
+            : "Curated Hobby Gift Box",
+      description:
+        "A bundled idea that turns their daily habits or favorite downtime into something special.",
+      priceRange,
+      category: "Lifestyle",
+      amazonSearchUrl: buildAmazonSearchUrl(
+        /coffee|tea|cozy|home/.test(combined)
+          ? "artisan mug comfort gift set"
+          : /travel|trip|adventure|camp|hike/.test(combined)
+            ? "adventure journal travel gift"
+            : /art|craft|paint|design/.test(combined)
+              ? "creative diy workshop kit gift"
+              : `hobby gift box for ${recipientName}`,
+      ),
+      etsySearchUrl: "",
+      emoji: "✨",
+      whyItFits:
+        "It turns the lifestyle details from their answers into something they can use right away.",
+    },
+    {
+      id: "brief-3",
+      title: /minimal|simple|practical/.test(combined)
+        ? "Minimalist Catchall Tray"
+        : /luxury|premium|nice/.test(combined)
+          ? "Premium Self-Care Set"
+          : "Thoughtful Upgrade Pick",
+      description:
+        "A polished option that feels elevated without drifting too far from their stated preferences.",
+      priceRange,
+      category: "Upgrade",
+      amazonSearchUrl: buildAmazonSearchUrl(
+        /minimal|simple|practical/.test(combined)
+          ? "minimalist catchall tray gift"
+          : /luxury|premium|nice/.test(combined)
+            ? "premium self care gift set"
+            : `thoughtful gift upgrade for ${recipientName}`,
+      ),
+      etsySearchUrl: "",
+      emoji: "💫",
+      whyItFits:
+        "It balances usefulness with a little bit of delight, which works well for questionnaire-based gifting.",
+    },
+    {
+      id: "brief-4",
+      title: "Experience-Inspired Gift Pick",
+      description:
+        "A search-friendly option built from the interests and style notes they shared in their responses.",
+      priceRange,
+      category: "Flexible",
+      amazonSearchUrl: buildAmazonSearchUrl(
+        `${Object.values(answers).join(" ").slice(0, 60)} gift idea`,
+      ),
+      etsySearchUrl: "",
+      emoji: "🛍️",
+      whyItFits:
+        "It gives you a broader shopping direction while still staying anchored to their answers.",
+    },
+  ];
+
+  return {
+    persona: inferPersonaFromAnswers(answers),
+    suggestions,
+  };
+}
+
+function getPublicAppUrl(req: Request): string {
+  const configured = process.env["APP_URL"]?.trim();
+  if (configured) {
+    return configured.replace(/\/+$/, "");
+  }
+
+  const forwardedProto = req.headers["x-forwarded-proto"];
+  const proto =
+    typeof forwardedProto === "string" ? forwardedProto : req.protocol;
+  const forwardedHost = req.headers["x-forwarded-host"];
+  const host =
+    typeof forwardedHost === "string" ? forwardedHost : req.get("host");
+
+  return `${proto}://${host ?? "localhost"}`;
+}
 
 router.get("/surprise/links", async (req, res) => {
   try {
@@ -38,14 +190,13 @@ router.get("/surprise/links", async (req, res) => {
       .where(eq(surpriseLinksTable.sessionId, sessionId))
       .orderBy(surpriseLinksTable.createdAt);
 
-    const baseUrl = process.env.REPLIT_DOMAINS
-      ? `https://${process.env.REPLIT_DOMAINS.split(",")[0]}`
-      : "http://localhost";
+    const baseUrl = getPublicAppUrl(req);
 
     res.json({
       links: links.map((l) => ({
         token: l.token,
         recipientName: l.recipientName,
+        recipientEmail: l.recipientEmail ?? undefined,
         isCompleted: l.isCompleted,
         createdAt: l.createdAt.toISOString(),
         url: `${baseUrl}/surprise/${l.token}`,
@@ -65,7 +216,7 @@ router.post("/surprise/links", async (req, res) => {
       res.status(400).json({ error: "Invalid request body" });
       return;
     }
-    const { creatorName, recipientName, sessionId } = parsed.data;
+    const { creatorName, recipientName, recipientEmail, sessionId } = parsed.data;
     const token = crypto.randomBytes(16).toString("hex");
 
     const expiresAt = new Date();
@@ -75,23 +226,30 @@ router.post("/surprise/links", async (req, res) => {
       token,
       creatorName,
       recipientName,
+      recipientEmail,
       sessionId,
       isCompleted: false,
       expiresAt,
     });
 
-    const baseUrl = process.env.REPLIT_DOMAINS
-      ? `https://${process.env.REPLIT_DOMAINS.split(",")[0]}`
-      : "http://localhost";
+    const baseUrl = getPublicAppUrl(req);
+    const questionnaireUrl = `${baseUrl}/surprise/${token}`;
+
+    await sendQuestionnaireEmail({
+      creatorName: creatorName ?? null,
+      recipientName,
+      recipientEmail,
+      questionnaireUrl,
+    });
 
     res.status(201).json({
       token,
-      url: `${baseUrl}/surprise/${token}`,
+      url: questionnaireUrl,
       expiresAt: expiresAt.toISOString(),
     });
   } catch (err) {
-    console.error("Surprise link create error:", err);
-    res.status(500).json({ error: "Failed to create surprise link" });
+    console.error("Questionnaire email create error:", err);
+    res.status(500).json({ error: "Failed to send questionnaire email" });
   }
 });
 
@@ -170,64 +328,13 @@ router.post("/surprise/links/:token/recommend", async (req, res) => {
     }
 
     const answers = link.answers as Record<string, string>;
-    const answerSummary = PREFERENCE_QUESTIONS.map((q, i) => {
-      const key = Object.keys(answers)[i] || q;
-      const ans = answers[key] || answers[Object.keys(answers)[i]] || "Not answered";
-      return `Q: ${q}\nA: ${ans}`;
-    }).join("\n\n");
+    const recommendations = buildQuestionnaireRecommendations(
+      link.recipientName,
+      bodyParsed.data.budget,
+      answers,
+    );
 
-    const prompt = `You are a gifting expert. Based on preferences shared by ${link.recipientName}, generate personalized gift recommendations.
-
-Recipient: ${link.recipientName}
-Budget: ${bodyParsed.data.budget}
-
-Their preferences:
-${answerSummary}
-
-Generate exactly 4 unique, thoughtful gift suggestions perfect for this person. Focus on niche, handcrafted, artisan gifts found on Etsy.
-
-Return ONLY valid JSON:
-{
-  "persona": "short 2-3 word persona",
-  "suggestions": [
-    {
-      "id": "unique-id",
-      "title": "Gift Name",
-      "description": "2-3 sentence description",
-      "priceRange": "price range",
-      "category": "category",
-      "etsySearchQuery": "specific etsy search query",
-      "emoji": "single emoji",
-      "whyItFits": "1-2 sentences why this is perfect for them based on their answers"
-    }
-  ]
-}`;
-
-    const response = await openai.chat.completions.create({
-      model: "gpt-5.2",
-      max_completion_tokens: 2000,
-      messages: [{ role: "user", content: prompt }],
-      response_format: { type: "json_object" },
-    });
-
-    const content = response.choices[0]?.message?.content ?? "{}";
-    let parsed2: any;
-    try {
-      parsed2 = JSON.parse(content);
-    } catch {
-      res.status(500).json({ error: "Failed to parse AI response" });
-      return;
-    }
-
-    const suggestions = (parsed2.suggestions || []).map((s: any) => ({
-      ...s,
-      etsySearchUrl: `https://www.etsy.com/search?q=${encodeURIComponent(s.etsySearchQuery || s.title)}`,
-    }));
-
-    res.json({
-      persona: parsed2.persona || "thoughtful individual",
-      suggestions,
-    });
+    res.json(recommendations);
   } catch (err) {
     console.error("Recommend from surprise link error:", err);
     res.status(500).json({ error: "Failed to generate recommendations" });

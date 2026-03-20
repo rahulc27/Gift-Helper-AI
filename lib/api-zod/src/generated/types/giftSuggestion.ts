@@ -12,6 +12,7 @@ export interface GiftSuggestion {
   description: string;
   priceRange: string;
   category: string;
+  amazonSearchUrl: string;
   etsySearchUrl: string;
   emoji: string;
   whyItFits: string;

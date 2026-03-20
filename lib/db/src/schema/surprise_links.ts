@@ -7,6 +7,7 @@ export const surpriseLinksTable = pgTable("surprise_links", {
   token: text("token").unique().notNull(),
   creatorName: text("creator_name"),
   recipientName: text("recipient_name").notNull(),
+  recipientEmail: text("recipient_email"),
   sessionId: text("session_id"),
   isCompleted: boolean("is_completed").default(false).notNull(),
   answers: jsonb("answers"),

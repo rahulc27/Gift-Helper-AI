@@ -64,6 +64,7 @@ export interface GiftSuggestion {
   description: string;
   priceRange: string;
   category: string;
+  amazonSearchUrl: string;
   etsySearchUrl: string;
   emoji: string;
   whyItFits: string;
@@ -72,6 +73,7 @@ export interface GiftSuggestion {
 export interface GiftRecommendationsResponse {
   suggestions: GiftSuggestion[];
   persona: string;
+  isAiGenerated: boolean;
 }
 
 export interface CardGenerateRequest {
@@ -112,6 +114,7 @@ export interface CreateCalendarEventRequest {
 export interface CreateSurpriseLinkRequest {
   creatorName?: string;
   recipientName: string;
+  recipientEmail: string;
   sessionId?: string;
 }
 
@@ -126,6 +129,7 @@ export type SurpriseLinkSummaryAnswers = { [key: string]: string };
 export interface SurpriseLinkSummary {
   token: string;
   recipientName: string;
+  recipientEmail?: string;
   isCompleted: boolean;
   createdAt: string;
   url: string;

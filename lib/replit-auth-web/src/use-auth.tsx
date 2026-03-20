@@ -23,8 +23,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
+  const refreshUser = useCallback(() => {
     let cancelled = false;
+
+    setIsLoading(true);
 
     fetch("/api/auth/user", { credentials: "include" })
       .then((res) => {
@@ -49,14 +51,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  useEffect(() => {
+    return refreshUser();
+  }, [refreshUser]);
+
   const login = useCallback(() => {
     const base = (typeof import.meta !== "undefined" ? import.meta.env?.BASE_URL : undefined) ?? "/";
     const cleanBase = base.replace(/\/+$/, "") || "/";
-    window.location.href = `/api/login?returnTo=${encodeURIComponent(cleanBase)}`;
+    window.location.href = `${cleanBase === "/" ? "" : cleanBase}/auth`;
   }, []);
 
   const logout = useCallback(() => {
-    window.location.href = "/api/logout";
+    void fetch("/api/auth/logout", {
+      method: "POST",
+      credentials: "include",
+    }).finally(() => {
+      setUser(null);
+      window.location.href = "/";
+    });
   }, []);
 
   return (

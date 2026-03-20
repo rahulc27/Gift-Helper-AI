@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, Copy, CheckCircle2, ChevronDown, ChevronUp, Gift, Loader2, ExternalLink } from "lucide-react";
+import { Sparkles, ChevronDown, ChevronUp, Gift, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   useCreateSurpriseLink,
@@ -22,7 +22,7 @@ const BUDGETS = [
 function SurpriseLinkContent() {
   const [creatorName, setCreatorName] = useState("");
   const [recipientName, setRecipientName] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [recipientEmail, setRecipientEmail] = useState("");
   const [showForm, setShowForm] = useState(false);
 
   // Per-link state for gift recommendation
@@ -43,24 +43,25 @@ function SurpriseLinkContent() {
   const handleGenerate = (e: React.FormEvent) => {
     e.preventDefault();
     createLinkMutation.mutate(
-      { data: { creatorName, recipientName, sessionId } },
+      { data: { creatorName, recipientName, recipientEmail, sessionId } },
       {
         onSuccess: () => {
-          toast({ title: "Surprise link created! 🎉" });
+          toast({ title: "Questionnaire email sent! 🎉" });
           queryClient.invalidateQueries({ queryKey: ["/api/surprise/links"] });
           setCreatorName("");
           setRecipientName("");
+          setRecipientEmail("");
           setShowForm(false);
+        },
+        onError: () => {
+          toast({
+            title: "Couldn't send questionnaire",
+            description: "Check your email settings and try again.",
+            variant: "destructive",
+          });
         },
       }
     );
-  };
-
-  const handleCopy = (url: string) => {
-    navigator.clipboard.writeText(url);
-    setCopied(true);
-    toast({ title: "Link copied to clipboard!" });
-    setTimeout(() => setCopied(false), 2000);
   };
 
   const handleFindGifts = (token: string) => {
@@ -98,9 +99,9 @@ function SurpriseLinkContent() {
             <Sparkles className="w-10 h-10 text-primary" />
           </div>
         </div>
-        <h1 className="text-4xl sm:text-5xl font-bold">Surprise-Safe Insights</h1>
+        <h1 className="text-4xl sm:text-5xl font-bold">Gift Brief</h1>
         <p className="text-muted-foreground text-lg max-w-lg mx-auto">
-          Send a stealthy link to gather their preferences — without ruining the surprise.
+          Email a short questionnaire to your recipient and use their answers to choose a better gift.
         </p>
       </div>
 
@@ -112,7 +113,7 @@ function SurpriseLinkContent() {
           className="rounded-full px-8 gap-2"
         >
           <Sparkles className="w-4 h-4" />
-          {showForm ? "Cancel" : "Create New Surprise Link"}
+          {showForm ? "Cancel" : "Send New Gift Brief"}
         </Button>
       </div>
 
@@ -140,7 +141,7 @@ function SurpriseLinkContent() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-sm font-medium ml-1">Who are you surprising?</label>
+                  <label className="text-sm font-medium ml-1">Who are you buying for?</label>
                   <input
                     required
                     type="text"
@@ -151,16 +152,28 @@ function SurpriseLinkContent() {
                   />
                 </div>
 
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium ml-1">Recipient Email</label>
+                  <input
+                    required
+                    type="email"
+                    value={recipientEmail}
+                    onChange={(e) => setRecipientEmail(e.target.value)}
+                    placeholder="e.g. jamie@example.com"
+                    className="w-full px-5 py-3 rounded-2xl bg-secondary/50 border-2 border-transparent focus:border-primary focus:bg-white focus:outline-none transition-all"
+                  />
+                </div>
+
                 <Button
                   type="submit"
                   size="lg"
                   className="w-full h-12"
-                  disabled={createLinkMutation.isPending || !recipientName}
+                  disabled={createLinkMutation.isPending || !recipientName || !recipientEmail}
                 >
                   {createLinkMutation.isPending ? (
-                    <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Creating link...</>
+                    <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Sending email...</>
                   ) : (
-                    "Create Secret Link"
+                    "Send Gift Brief"
                   )}
                 </Button>
               </form>
@@ -171,7 +184,7 @@ function SurpriseLinkContent() {
 
       {/* Existing links */}
       <div className="space-y-4">
-        <h2 className="text-xl font-bold">Your Surprise Links</h2>
+        <h2 className="text-xl font-bold">Sent Gift Briefs</h2>
 
         {linksLoading ? (
           <div className="py-10 flex justify-center">
@@ -180,9 +193,9 @@ function SurpriseLinkContent() {
         ) : links.length === 0 ? (
           <div className="border-dashed border-2 bg-transparent p-10 rounded-3xl text-center">
             <Sparkles className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
-            <p className="text-muted-foreground font-medium">No surprise links yet</p>
+            <p className="text-muted-foreground font-medium">No gift briefs sent yet</p>
             <p className="text-sm text-muted-foreground/70 mt-1">
-              Create your first one above to get started.
+              Send your first questionnaire above to get started.
             </p>
           </div>
         ) : (
@@ -210,18 +223,10 @@ function SurpriseLinkContent() {
                         {link.isCompleted ? "✓ Completed" : "Pending"}
                       </span>
                     </div>
-                    <p className="text-sm text-muted-foreground truncate">{link.url}</p>
+                    <p className="text-sm text-muted-foreground truncate">{link.recipientEmail || "No email recorded"}</p>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      onClick={() => handleCopy(link.url)}
-                      className="p-2 rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
-                      title="Copy link"
-                    >
-                      {copied ? <CheckCircle2 className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
-                    </button>
-
                     {link.isCompleted && (
                       <Button
                         size="sm"
@@ -332,12 +337,12 @@ function SurpriseLinkContent() {
                                     <p className="text-xs font-medium text-primary mt-1">{s.priceRange}</p>
                                   </div>
                                   <a
-                                    href={s.etsySearchUrl}
+                                    href={s.amazonSearchUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="shrink-0 p-1.5 rounded-full bg-primary/10 text-primary hover:bg-primary hover:text-white transition-colors"
+                                    className="shrink-0 px-2.5 py-1.5 rounded-full bg-slate-900 text-white text-[11px] font-semibold hover:bg-slate-700 transition-colors"
                                   >
-                                    <ExternalLink className="w-3.5 h-3.5" />
+                                    Amazon
                                   </a>
                                 </div>
                               ))}
@@ -360,8 +365,8 @@ function SurpriseLinkContent() {
 export default function SurpriseLink() {
   return (
     <AuthGate
-      featureName="Surprise-Safe Insights"
-      featureDescription="Sign in to create anonymous preference links and discover perfect gifts based on their answers."
+      featureName="Gift Brief"
+      featureDescription="Sign in to email a gift questionnaire and discover better gift ideas from the replies."
     >
       <SurpriseLinkContent />
     </AuthGate>

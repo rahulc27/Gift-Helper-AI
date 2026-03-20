@@ -5,16 +5,41 @@ import { Button } from "@/components/ui/button";
 import { useGenerateCard } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 
+const CARD_GENERATION_ENABLED = false;
+
+function sanitizeFilenamePart(value: string) {
+  return value.trim().replace(/[^a-z0-9-_]+/gi, "-").replace(/^-+|-+$/g, "");
+}
+
+function getDownloadExtension(imageUrl: string, contentType: string | null) {
+  if (contentType?.includes("svg")) return "svg";
+  if (contentType?.includes("png")) return "png";
+  if (contentType?.includes("jpeg")) return "jpg";
+  if (imageUrl.startsWith("data:image/svg+xml")) return "svg";
+  if (imageUrl.startsWith("data:image/png")) return "png";
+  if (imageUrl.startsWith("data:image/jpeg")) return "jpg";
+  return "png";
+}
+
 export default function CardGenerator() {
   const [occasion, setOccasion] = useState("");
   const [recipientName, setRecipientName] = useState("");
   const [message, setMessage] = useState("");
+  const [isDownloading, setIsDownloading] = useState(false);
 
   const { toast } = useToast();
   const generateMutation = useGenerateCard();
 
   const handleGenerate = (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!CARD_GENERATION_ENABLED) {
+      toast({
+        title: "Card generation is paused",
+        description: "This feature is temporarily disabled while we simplify the launch.",
+      });
+      return;
+    }
 
     generateMutation.mutate(
       {
@@ -41,6 +66,36 @@ export default function CardGenerator() {
   };
 
   const imageUrl = generateMutation.data?.imageUrl;
+
+  const handleDownload = async () => {
+    if (!imageUrl) return;
+
+    setIsDownloading(true);
+
+    try {
+      const response = await fetch(imageUrl);
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const extension = getDownloadExtension(imageUrl, blob.type);
+      const safeRecipient = sanitizeFilenamePart(recipientName) || "generated";
+      const link = document.createElement("a");
+
+      link.href = objectUrl;
+      link.download = `${safeRecipient}-card.${extension}`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(objectUrl);
+    } catch {
+      toast({
+        title: "Download failed",
+        description: "We couldn't save the card just yet. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsDownloading(false);
+    }
+  };
 
   return (
     <motion.div
@@ -105,7 +160,7 @@ export default function CardGenerator() {
               type="submit"
               size="lg"
               className="w-full mt-4 group"
-              disabled={generateMutation.isPending}
+              disabled={generateMutation.isPending || !CARD_GENERATION_ENABLED}
             >
               {generateMutation.isPending ? (
                 <>
@@ -113,11 +168,16 @@ export default function CardGenerator() {
                 </>
               ) : (
                 <>
-                  Generate Card{" "}
+                  {CARD_GENERATION_ENABLED ? "Generate Card" : "Coming Soon"}{" "}
                   <Sparkles className="w-4 h-4 ml-2 group-hover:scale-110 transition-transform" />
                 </>
               )}
             </Button>
+            {!CARD_GENERATION_ENABLED && (
+              <p className="text-sm text-muted-foreground text-center">
+                Card generation is temporarily disabled.
+              </p>
+            )}
           </form>
         </div>
 
@@ -169,13 +229,15 @@ export default function CardGenerator() {
 
                   {/* Download overlay */}
                   <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-sm">
-                    <a
-                      href={imageUrl}
-                      download={`${recipientName}-card.png`}
+                    <button
+                      type="button"
+                      onClick={handleDownload}
+                      disabled={isDownloading}
                       className="bg-white text-black px-6 py-3 rounded-full font-bold flex items-center hover:scale-105 transition-transform shadow-lg"
                     >
-                      <Download className="w-5 h-5 mr-2" /> Download Card
-                    </a>
+                      <Download className="w-5 h-5 mr-2" />
+                      {isDownloading ? "Preparing Download..." : "Download Card"}
+                    </button>
                   </div>
                 </div>
                 <p className="text-center text-sm text-muted-foreground mt-3">
@@ -188,9 +250,15 @@ export default function CardGenerator() {
                   <div className="w-24 h-24 bg-secondary/50 rounded-full flex items-center justify-center mx-auto mb-4">
                     <ImageIcon className="w-10 h-10 text-muted-foreground/50" />
                   </div>
-                  <p className="text-muted-foreground">Your beautiful card will appear here</p>
+                  <p className="text-muted-foreground">
+                    {CARD_GENERATION_ENABLED
+                      ? "Your beautiful card will appear here"
+                      : "Card generation is paused for now"}
+                  </p>
                   <p className="text-sm text-muted-foreground/60 mt-1">
-                    Fill in the details and click Generate
+                    {CARD_GENERATION_ENABLED
+                      ? "Fill in the details and click Generate"
+                      : "We will bring this feature back after the initial launch."}
                   </p>
                 </motion.div>
               )

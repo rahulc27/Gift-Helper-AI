@@ -81,12 +81,14 @@ export const GetGiftRecommendationsResponse = zod.object({
       description: zod.string(),
       priceRange: zod.string(),
       category: zod.string(),
+      amazonSearchUrl: zod.string(),
       etsySearchUrl: zod.string(),
       emoji: zod.string(),
       whyItFits: zod.string(),
     }),
   ),
   persona: zod.string(),
+  isAiGenerated: zod.boolean(),
 });
 
 /**
@@ -161,6 +163,7 @@ export const GetMySurpriseLinksResponse = zod.object({
     zod.object({
       token: zod.string(),
       recipientName: zod.string(),
+      recipientEmail: zod.string().email().optional(),
       isCompleted: zod.boolean(),
       createdAt: zod.string(),
       url: zod.string(),
@@ -175,6 +178,7 @@ export const GetMySurpriseLinksResponse = zod.object({
 export const CreateSurpriseLinkBody = zod.object({
   creatorName: zod.string().optional(),
   recipientName: zod.string(),
+  recipientEmail: zod.string().email(),
   sessionId: zod.string().optional(),
 });
 
@@ -228,6 +232,7 @@ export const RecommendFromSurpriseLinkResponse = zod.object({
       description: zod.string(),
       priceRange: zod.string(),
       category: zod.string(),
+      amazonSearchUrl: zod.string(),
       etsySearchUrl: zod.string(),
       emoji: zod.string(),
       whyItFits: zod.string(),

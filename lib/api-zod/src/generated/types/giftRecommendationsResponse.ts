@@ -10,4 +10,5 @@ import type { GiftSuggestion } from "./giftSuggestion";
 export interface GiftRecommendationsResponse {
   suggestions: GiftSuggestion[];
   persona: string;
+  isAiGenerated: boolean;
 }

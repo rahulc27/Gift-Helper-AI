@@ -262,8 +262,25 @@ export default function Home() {
                   <span className="inline-block px-4 py-1.5 rounded-full bg-primary/10 text-primary font-medium text-sm">
                     Persona: {recommendMutation.data.persona}
                   </span>
+                  <div>
+                    <span
+                      className={`inline-block px-4 py-1.5 rounded-full font-medium text-sm ${
+                        recommendMutation.data.isAiGenerated
+                          ? "bg-emerald-100 text-emerald-700"
+                          : "bg-sky-100 text-sky-700"
+                      }`}
+                    >
+                      {recommendMutation.data.isAiGenerated
+                        ? "AI-generated suggestions"
+                        : "Free curated suggestions"}
+                    </span>
+                  </div>
                   <h2 className="text-4xl font-bold">Perfect Matches Found</h2>
-                  <p className="text-muted-foreground">We think they'll absolutely love these.</p>
+                  <p className="text-muted-foreground">
+                    {recommendMutation.data.isAiGenerated
+                      ? "We think they'll absolutely love these."
+                      : "These are lightweight curated suggestions designed to keep the experience free to run."}
+                  </p>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -296,14 +313,16 @@ export default function Home() {
                         </p>
                       </div>
 
-                      <a 
-                        href={gift.etsySearchUrl} 
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                        className="mt-auto block w-full text-center py-3 rounded-xl bg-gradient-to-r from-[#F1641E] to-[#E3540F] text-white font-medium hover:shadow-lg hover:shadow-[#F1641E]/20 transition-all active:scale-[0.98]"
-                      >
-                        Shop on Etsy <ExternalLink className="inline-block ml-1 w-4 h-4" />
-                      </a>
+                      <div className="mt-auto">
+                        <a
+                          href={gift.amazonSearchUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block w-full text-center py-3 rounded-xl bg-gradient-to-r from-[#232F3E] to-[#131A22] text-white font-medium hover:shadow-lg hover:shadow-black/10 transition-all active:scale-[0.98]"
+                        >
+                          Shop on Amazon <ExternalLink className="inline-block ml-1 w-4 h-4" />
+                        </a>
+                      </div>
                     </motion.div>
                   ))}
                 </div>
